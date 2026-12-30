@@ -314,7 +314,7 @@ function buka(name,arg){if(!ready){toast('Rekod belum dimuatkan. Sila tunggu seb
  $('fb').innerHTML=f.medan.map(m=>{const id='x-'+m.id,h=m.half?' half':'',v=m.v??'';
   if(m.t==='cks')return`<fieldset id="w-${m.id}" class="${h}"><legend>${esc(m.l)}</legend><div class="cks ${m.wide?'wide':''}">${m.o.map(([k,l,on,dis])=>`<label class="chk"><input type="checkbox" id="${id}-${esc(k)}" data-m="${m.id}" value="${esc(k)}" ${on?'checked':''} ${dis?'disabled':''}>${esc(l)}</label>`).join('')}</div></fieldset>`;
   if(m.t==='nota')return`<p class="sm mut" id="w-${m.id}">${esc(v)}</p>`;
-  const i=m.t==='select'?`<select id="${id}">${m.o.map(o=>{const[k,l]=Array.isArray(o)?o:[o,o];return`<option value="${esc(k)}" ${String(k)===String(v)?'selected':''}>${esc(l)}</option>`}).join('')}</select>`:m.t==='area'?`<textarea id="${id}" rows="${m.rows||3}" placeholder="${esc(m.ph||'')}">${esc(v)}</textarea>`:`<input id="${id}" type="${m.t||'text'}" ${m.t==='number'?'step="0.01" min="0" inputmode="decimal"':''} ${m.max?`max="${m.max}"`:''} ${m.t==='file'?'accept="image/png,image/jpeg,image/webp,application/pdf"':`value="${esc(v)}"`} placeholder="${esc(m.ph||'')}">`;
+  const i=m.t==='select'?`<select id="${id}">${m.o.map(o=>{const[k,l]=Array.isArray(o)?o:[o,o];return`<option value="${esc(k)}" ${String(k)===String(v)?'selected':''}>${esc(l)}</option>`}).join('')}</select>`:m.t==='area'?`<textarea id="${id}" rows="${m.rows||3}" placeholder="${esc(m.ph||'')}">${esc(v)}</textarea>`:`<input id="${id}" type="${m.t||'text'}" ${m.t==='number'?'step="0.01" min="0" inputmode="decimal"':''} ${m.max?`max="${m.max}"`:''} ${m.t==='file'?'accept="image/png,image/jpeg,image/webp,application/pdf"':`value="${esc(v)}"`} placeholder="${esc(m.ph||'')}" ${m.dl?`list="dl-${m.id}" autocomplete="off"`:''}>${m.dl?`<datalist id="dl-${m.id}">${m.dl.map(x=>`<option value="${esc(x)}"></option>`).join('')}</datalist>`:''}`;
   return`<label id="w-${m.id}" class="${h}"><span>${esc(m.l)}</span>${i}</label>`}).join('');
  f.ubah?.(null);if(!$('dlg').open)$('dlg').showModal()}
 const g=i=>$('x-'+i)?.value.trim()??'',ck=i=>[...$('fb').querySelectorAll(`[data-m=${i}]:checked`)].map(e=>e.value),show=(i,b)=>{const e=$('w-'+i);if(e)e.hidden=!b};
@@ -323,7 +323,9 @@ $('fx').onclick=()=>$('dlg').close();$('dlg').addEventListener('close',()=>{if($
 $('fd').onclick=()=>{const f=F;if(f.padam()!==false)$('dlg').close()};
 $('frm').onsubmit=async e=>{e.preventDefault();if($('fs').disabled)return;$('fs').disabled=true;try{const r=await F.simpan();if(typeof r==='string')$('fe').textContent=r;else{$('dlg').close();toast(r?.m||'Rekod disimpan.',r?.undo)}}catch(x){$('fe').textContent=x.pesan||ralat(x)}$('fs').disabled=false};
 const oAhli=(v,kosong)=>[['',kosong||'Pilih ahli'],...D.ahli.filter(a=>!a.tamat||a.tamat>=now().slice(0,7)||a.id===v).sort((a,b)=>a.nama.localeCompare(b.nama)).map(a=>[a.id,a.nama])];
-const oProg=v=>[['','Tiada kaitan program'],...D.program.filter(p=>p.status!=='Dibatalkan'||p.id===v).sort(pSort).map(p=>[p.id,p.nama+' ('+pTahun(p)+')'])];
+const pLabel=p=>p?p.nama+(D.program.some(x=>x.id!==p.id&&x.nama.toLowerCase()===p.nama.toLowerCase())?' ('+pTahun(p)+')':''):'';
+/* nama program yang ditaip: guna program sedia ada, atau tambah program baharu dalam Takwim */
+const cariP=(n,y)=>{const k=n.toLowerCase(),L=D.program.filter(p=>pLabel(p).toLowerCase()===k||p.nama.toLowerCase()===k);return L.find(p=>pLabel(p).toLowerCase()===k)||L.find(p=>pTahun(p)===y)||L[0]};
 const oKes=v=>[['','Tiada kaitan kes'],...D.kes.filter(k=>yr(k.tarikh)>=Y-1||k.id===v).sort((a,b)=>b.tarikh.localeCompare(a.tarikh)).map(k=>[k.id,(nama(k.ahliId)||k.pihak||'Tanpa nama')+', '+mfN(k.perkara)])];
 const mfN=i=>MF.find(m=>m[0]===i)?.[1]||i;
 async function kecil(f){if(!/^image\//.test(f.type))return f;try{const b=await createImageBitmap(f),s=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*s;c.height=b.height*s;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(x=>r(x||f),'image/jpeg',.82))}catch{return f}}
@@ -336,11 +338,11 @@ function fTx(j,a){const t=a.id?get('tx',a.id):{jenis:j,...a};if(!t)return;j=t.je
   {id:'kat',l:'Kategori',t:'select',o:K,v:t.kategori||(j==='masuk'?K[0]:K[1])},
   {id:'ahli',l:'Ahli',t:'select',o:oAhli(t.ahliId),v:t.ahliId},
   ...(j==='masuk'?[{id:'yt',l:'Yuran bagi tahun',t:'select',o:[...new Set([y0,Y-1,Y,Y+1])].sort(),v:y0},{id:'bulan',l:'Bulan yang dibayar',t:'cks',o:T.bulanYuran.map(m=>[m,B[m-1],(t.bulan||[]).includes(m)])}]:[]),
-  {id:'prog',l:'Program',t:'select',o:oProg(t.programId),v:t.programId},{id:'kes',l:'Kes kebajikan',t:'select',o:oKes(t.kesId),v:t.kesId},
-  {id:'amaun',l:'Amaun (RM)',t:'number',v:t.amaun,half:1},{id:'pihak',l:j==='masuk'?'Diterima daripada':'Dibayar kepada',v:t.pihak,half:1},
-  {id:'butiran',l:'Butiran',v:t.butiran,ph:j==='masuk'?'Contoh: Sumbangan Hari Guru':'Contoh: Tempahan makanan'},
-  {id:'rujukan',l:'No. resit atau rujukan bank',v:t.rujukan},
-  ...(assets?[{id:'fail',l:t.resit?'Ganti gambar atau PDF resit':'Gambar atau PDF resit',t:'file'}]:[]),{id:'n',t:'nota',v:''}],
+  {id:'prog',l:'Program (pilihan)',v:pLabel(get('program',t.programId)),dl:D.program.filter(p=>p.status!=='Dibatalkan').sort(pSort).map(pLabel),ph:'Taip nama program'},{id:'kes',l:'Kes kebajikan',t:'select',o:oKes(t.kesId),v:t.kesId},
+  {id:'amaun',l:'Amaun (RM)',t:'number',v:t.amaun,half:1},{id:'pihak',l:j==='masuk'?'Diterima daripada (pilihan)':'Dibayar kepada (pilihan)',v:t.pihak,half:1},
+  {id:'butiran',l:'Butiran (pilihan)',v:t.butiran,ph:j==='masuk'?'Contoh: Sumbangan Hari Guru':'Contoh: Tempahan makanan'},
+  {id:'rujukan',l:'No. resit atau rujukan bank (pilihan)',v:t.rujukan},
+  ...(assets?[{id:'fail',l:t.resit?'Ganti gambar atau PDF resit (pilihan)':'Gambar atau PDF resit (pilihan)',t:'file'}]:[]),{id:'n',t:'nota',v:''}],
  ubah(id){const k=g('kat'),yu=k==='Yuran ahli';show('ahli',yu||k==='Sumbangan ahli');show('pihak',!yu);show('butiran',!yu);show('yt',yu);show('bulan',yu);show('prog',!yu&&k!=='Bantuan kebajikan');show('kes',k==='Bantuan kebajikan'||k==='Sumbangan ahli'||k==='Derma luar');
   if(j==='masuk'&&yu){bln();if(['kat','ahli','yt'].includes(id)||/^bulan/.test(id||''))kira()}
   if(id==='kes'&&j==='keluar'){const c=get('kes',g('kes'));if(c){$('x-amaun').value=(+c.amaun).toFixed(2);if(!g('pihak'))$('x-pihak').value=nama(c.ahliId)||c.pihak||''}}
@@ -351,13 +353,13 @@ function fTx(j,a){const t=a.id?get('tx',a.id):{jenis:j,...a};if(!t)return;j=t.je
   $('w-n').textContent=n;$('w-n').classList.toggle('red',/lebihi/.test(n))},
  async simpan(){const k=g('kat'),yu=k==='Yuran ahli',am=sen(g('amaun'))/100,d=g('tarikh');if(!/^\d{4}-\d\d-\d\d$/.test(d))return'Pilih tarikh.';if(d>now())return'Tarikh transaksi tidak boleh selepas hari ini.';
   const bu=yu?ck('bulan').map(Number):[];if(yu&&!g('ahli'))return D.ahli.length?'Pilih ahli yang membayar yuran.':'Tambah ahli dahulu di bahagian Ahli.';if(yu&&!bu.length&&!(t.id&&!(t.bulan||[]).length))return'Pilih sekurang-kurangnya satu bulan.';if(!(am>0))return'Masukkan amaun lebih daripada RM0.';
-  if(!yu&&!g('butiran')&&!g('kes'))return'Tulis butiran ringkas supaya rekod mudah disemak.';
   const kes=$('w-kes').hidden?'':g('kes');if(j==='keluar'&&kes&&kesBayar(kes)&&kesBayar(kes).id!==t.id)return'Bantuan bagi kes ini sudah direkod sebagai dibayar.';
   let resit=t.resit;const f=$('x-fail')?.files[0];if(f){$('fs').textContent='Memuat naik…';try{const b=await kecil(f),u=await assets.upload(b,{type:b.type});resit={id:u.id,jenis:u.contentType}}catch(e){$('fs').textContent='Simpan';throw{pesan:'Fail resit tidak dapat dimuat naik. Gunakan gambar JPG, PNG atau PDF bawah 10 MB.'}}$('fs').textContent='Simpan'}
   const ah=$('w-ahli').hidden?'':g('ahli');
-  await put('tx',t.id||uid(),{jenis:j,no:t.no&&yr(t.tarikh)===yr(d)?t.no:noBaru(j,d),tarikh:d,akaun:g('akaun'),kategori:k,amaun:am,ahliId:ah,pihak:yu?nama(ah):g('pihak')||nama(ah),butiran:yu&&!bu.length?t.butiran:yu?'Yuran '+bu.map(m=>B[m-1]).join(', ')+' '+g('yt'):g('butiran')||mfN(get('kes',kes)?.perkara),yuranTahun:yu?+g('yt'):undefined,bulan:yu?bu:undefined,programId:$('w-prog').hidden?'':g('prog'),kesId:kes,rujukan:g('rujukan'),resit,masa:t.masa||Date.now()});
+  const pn=$('w-prog').hidden?'':g('prog');let pi='',pb='';if(pn){const p=pn===pLabel(get('program',t.programId))?get('program',t.programId):cariP(pn,yr(d));if(p)pi=p.id;else{pi=uid();pb=pn;await put('program',pi,{nama:pn,tarikh:'',tamat:'',tahun:yr(d),bulan:mo(d),masa:'',tempat:'',pic:'',bajet:0,status:'Dirancang',catatan:'',tugasan:[]})}}
+  await put('tx',t.id||uid(),{jenis:j,no:t.no&&yr(t.tarikh)===yr(d)?t.no:noBaru(j,d),tarikh:d,akaun:g('akaun'),kategori:k,amaun:am,ahliId:ah,pihak:yu?nama(ah):g('pihak')||nama(ah),butiran:yu&&!bu.length?t.butiran:yu?'Yuran '+bu.map(m=>B[m-1]).join(', ')+' '+g('yt'):g('butiran')||(kes?mfN(get('kes',kes)?.perkara):pn||k),yuranTahun:yu?+g('yt'):undefined,bulan:yu?bu:undefined,programId:pi,kesId:kes,rujukan:g('rujukan'),resit,masa:t.masa||Date.now()});
   if(j==='keluar'&&kes&&get('kes',kes)&&sen(get('kes',kes).amaun)!==sen(am))await put('kes',kes,{...get('kes',kes),amaun:am});
-  return{m:'Rekod disimpan.'+(yr(d)!==Y?' Transaksi ini berada dalam rekod tahun '+yr(d)+'.':'')}},
+  return{m:'Rekod disimpan.'+(pb?' Program '+pb+' ditambah dalam Takwim.':'')+(yr(d)!==Y?' Transaksi ini berada dalam rekod tahun '+yr(d)+'.':'')}},
  padam:a.id?()=>padam('tx',t,'Transaksi '+t.no+' dipadam.'):null}}
 
 const FORMS={
@@ -456,7 +458,6 @@ ringkasan(){const n=now(),ty=new Date().getFullYear(),h=Y+'-12-31',bb=baki('bank
  const ku=D.kes.filter(k=>!kesBayar(k.id));if(ku.length)A.push([1,ku.length+' bantuan kebajikan belum dibayar','Jumlah '+rm(add(ku,k=>k.amaun))+'.','v:kebajikan','Lihat']);
  for(const y of[Y-1,Y]){const lw=D.ahli.filter(a=>lewat(a,y).length);if(lw.length&&(y===Y||D.yrek.some(d=>d.id===String(y))||D.tx.some(t=>+t.yuranTahun===y)))A.push([0,lw.length+' ahli ada tunggakan yuran '+y,'Jumlah '+rm(add(lw,a=>tunggak(a,y)))+'.','yl:'+y,'Lihat'])}
  for(const p of P){if(+p.bajet&&sen(belanja(p.id))>sen(p.bajet))A.push([1,p.nama+' melebihi bajet','Belanja '+rm(belanja(p.id))+' daripada '+rm(p.bajet)+'.','f:program:'+p.id,'Lihat']);if(p.tarikh&&(p.tamat||p.tarikh)<n)A.push([0,p.nama+' sudah berlalu','Kemas kini status program.','f:program:'+p.id,'Kemas kini'])}
- const tr=tx.filter(t=>t.jenis==='keluar'&&!t.kesId&&!t.resit&&!t.rujukan);if(tr.length)A.push([0,tr.length+' bayaran tanpa resit atau rujukan','Lengkapkan bukti bayaran sebelum audit.','v:wang','Lihat']);
  const sr=D.produk.filter(p=>D.jual.some(x=>x.produkId===p.id)&&stok(p.id)<=+p.min);if(sr.length)A.push([0,'Stok rendah: '+sr.map(p=>p.nama).join(', '),'Semak stok sebelum jualan seterusnya.','v:jualan','Lihat']);
  const td=P.filter(p=>!p.tarikh&&pTahun(p)===Y);if(td.length)A.push([0,td.length+' program belum ada tarikh','Tetapkan tarikh supaya peringatan berfungsi.','v:takwim','Tetapkan']);
  $('tindak').innerHTML=A.map(a=>`<div class="li"><div><b class="${a[0]?'red':''}">${a[0]?'! ':''}${esc(a[1])}</b><br><span class="mut">${esc(a[2])}</span></div><button data-a="${esc(a[3])}">${a[4]}</button></div>`).join('')||'<p class="mut">Tiada perkara tertunggak.</p>';
